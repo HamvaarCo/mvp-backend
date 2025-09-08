@@ -4,56 +4,68 @@ function App() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
 
-  const handleSend = async () => {
-    if (!input) return;
+  // آدرس Web App که از Google Apps Script گرفتی
+  const SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyfvd8oU5yCza_VQorjo1tFL7LewVKhWYwPP8TMfiuv2nJ1Z_sou_B2nthKwQYwD78_TQ/exec";
 
-    const userMsg = { role: "user", text: input };
-    setMessages((prev) => [...prev, userMsg]);
+  // ارسال پیام کاربر
+  const sendMessage = async () => {
+    if (!input.trim()) return;
+
+    const userMessage = { user: "user1", message: input, sender: "user" };
+    setMessages([...messages, userMessage]);
     setInput("");
 
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: input }),
-      });
+    // ذخیره پیام کاربر در شیت
+    await fetch(SHEETS_API_URL, {
+      method: "POST",
+      body: JSON.stringify(userMessage),
+      headers: { "Content-Type": "application/json" },
+    });
 
-      const data = await res.json();
-      const aiMsg = { role: "assistant", text: data.reply };
-      setMessages((prev) => [...prev, aiMsg]);
-    } catch (err) {
-      console.error("خطا در ارتباط با سرور:", err);
-    }
+    // پاسخ نمونه از AI (اینجا بعداً میشه وصل کرد به ChatGPT)
+    const botMessage = { user: "bot", message: "این یک پاسخ نمونه است", sender: "bot" };
+    setMessages((prev) => [...prev, botMessage]);
+
+    // ذخیره پیام بات در شیت
+    await fetch(SHEETS_API_URL, {
+      method: "POST",
+      body: JSON.stringify(botMessage),
+      headers: { "Content-Type": "application/json" },
+    });
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-500 to-blue-500 flex flex-col items-center justify-center p-6">
-      <div className="bg-white/20 backdrop-blur-lg border border-white/30 rounded-2xl shadow-lg w-full max-w-md p-6">
-        <h2 className="text-white text-2xl mb-4">ISTDP AI Therapist</h2>
+    <div className="h-screen bg-gray-100 flex flex-col items-center justify-center p-4">
+      <h1 className="text-2xl font-bold mb-4">ISTDP Chat MVP</h1>
 
-        <div className="h-64 overflow-y-auto mb-4 p-2 bg-white/10 rounded-lg space-y-2">
-          {messages.map((m, i) => (
+      <div className="w-full max-w-md bg-white shadow-md rounded-lg p-4 flex flex-col">
+        <div className="flex-1 overflow-y-auto mb-4 space-y-2">
+          {messages.map((msg, index) => (
             <div
-              key={i}
-              className={m.role === "user" ? "text-right" : "text-left"}
+              key={index}
+              className={`p-2 rounded-lg max-w-[80%] ${
+                msg.sender === "user"
+                  ? "bg-blue-100 self-end text-right ml-auto"
+                  : "bg-gray-200 self-start text-left mr-auto"
+              }`}
             >
-              <span className="inline-block px-3 py-2 rounded-xl bg-white/30 text-white">
-                {m.text}
-              </span>
+              {msg.message}
             </div>
           ))}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex">
           <input
-            className="flex-1 p-2 rounded-lg text-white bg-white/10 placeholder-white/60"
-            placeholder="پیامت رو بنویس..."
+            type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+            placeholder="پیام خود را بنویسید..."
+            className="flex-1 border rounded-l-lg p-2"
           />
           <button
-            className="px-4 bg-white/30 text-white rounded-lg"
-            onClick={handleSend}
+            onClick={sendMessage}
+            className="bg-blue-500 text-white px-4 rounded-r-lg"
           >
             ارسال
           </button>
