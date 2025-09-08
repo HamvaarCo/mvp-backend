@@ -5,7 +5,7 @@ function App() {
   const [input, setInput] = useState("");
 
   // 👇 اینجا لینک Web App که از Google Apps Script گرفتی رو بذار
-  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw3_EthCqkHNG6OtcmzZA71yAymdrILTYF4vL3qx9U92Qd3l4CA8NjFLIOLEzYPFfepXA/exec";
+  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby9fgioZBXk0CtA0qBNRgW00QBcfMXcsHsZEJt23Xi4g2U1e5pnlLiW-ItwJddPLolA/exec";
 
   const handleSend = async () => {
     if (!input) return;
