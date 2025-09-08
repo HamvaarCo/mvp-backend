@@ -6,21 +6,23 @@ export default async function handler(req, res) {
   try {
     const { role, text } = req.body;
 
-    // لینک Google Script Web App که ساختی و منتشر کردی
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx5_OeHrgKR--Bs-QC5b87f53zgquyqosYog2i0BM59XSFCPANAnDOY7tPZ_9-jIXky/exec";
+    // آدرس وب‌اپ Google Apps Script که ساختی
+    const scriptURL = process.env.https://script.google.com/macros/s/AKfycbzpy15txKaC1--Xtu07oqUqzO1Zi8EQF2tkQTkSOZ5qDs3uNLRGI_pwY9QkLzVa3kRG/exec;
 
-    // ارسال داده به گوگل شیتز
-    const response = await fetch(GOOGLE_SCRIPT_URL, {
+    // ارسال داده به Google Sheets
+    const response = await fetch(scriptURL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ role, text }),
     });
 
-    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(`Google Script error: ${response.status}`);
+    }
 
-    return res.status(200).json({ success: true, data: result });
+    return res.status(200).json({ success: true });
   } catch (err) {
-    console.error("Error in saveMessage API:", err);
-    return res.status(500).json({ error: "Something went wrong" });
+    console.error("خطا در ذخیره پیام:", err);
+    return res.status(500).json({ error: "خطا در ذخیره پیام" });
   }
 }
