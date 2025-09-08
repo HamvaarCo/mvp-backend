@@ -2,90 +2,84 @@ import React, { useState } from "react";
 
 export default function App() {
   const [messages, setMessages] = useState([
-    { role: "assistant", text: "سلام! من اینجام تا با هم گفت‌وگو کنیم. هر چی دلت خواست بگو." }
+    { role: "assistant", text: "سلام 👋 من هوش مصنوعی تراپیست هستم، هر چیزی خواستی بگو." },
   ]);
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  // ارسال پیام کاربر
+  // ارسال پیام
   const sendMessage = async () => {
     if (!input.trim()) return;
 
-    const userMessage = { role: "user", text: input };
-    setMessages(prev => [...prev, userMessage]);
+    const newMessage = { role: "user", text: input };
+    const updatedMessages = [...messages, newMessage];
+    setMessages(updatedMessages);
     setInput("");
-    setLoading(true);
 
     try {
-      // ۱. ذخیره پیام کاربر در Google Sheets
+      // 📌 اینجا پیام رو ذخیره می‌کنیم
       await fetch("/api/saveMessage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(userMessage),
+        body: JSON.stringify(newMessage),
       });
 
-      // ۲. گرفتن پاسخ از بک‌اند (اینجا می‌تونی وصلش کنی به OpenAI یا هر چیزی)
-      const reply = { role: "assistant", text: "این یه پاسخ نمونه است 😊" };
+      // 📌 درخواست به هوش مصنوعی (الان موقتا تستی نیست، واقعیه)
+      const aiResponse = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: updatedMessages }),
+      });
 
-      setMessages(prev => [...prev, reply]);
+      const data = await aiResponse.json();
 
-      // ۳. ذخیره پیام دستیار در Google Sheets
+      setMessages([...updatedMessages, { role: "assistant", text: data.reply }]);
+
+      // 📌 پاسخ AI رو هم ذخیره می‌کنیم
       await fetch("/api/saveMessage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(reply),
+        body: JSON.stringify({ role: "assistant", text: data.reply }),
       });
+
     } catch (err) {
-      console.error("خطا در ذخیره پیام:", err);
-    } finally {
-      setLoading(false);
+      console.error("خطا:", err);
+      setMessages([
+        ...updatedMessages,
+        { role: "assistant", text: "متاسفم 😔 مشکلی پیش اومد." },
+      ]);
     }
   };
 
   return (
-    <div className="h-screen flex flex-col items-center justify-center bg-gradient-to-r from-purple-400 via-pink-300 to-orange-200 p-4">
-      <div className="w-full max-w-2xl bg-white/30 backdrop-blur-md rounded-2xl shadow-lg flex flex-col h-[90vh] p-4">
-        {/* عنوان بالای صفحه */}
-        <h1 className="text-2xl font-bold text-center text-gray-800 mb-4">
-          🧠 چت تراپیست (MVP)
-        </h1>
-
-        {/* بخش نمایش پیام‌ها */}
-        <div className="flex-1 overflow-y-auto space-y-3 p-2">
-          {messages.map((msg, i) => (
-            <div
-              key={i}
-              className={`p-3 rounded-xl max-w-[75%] shadow ${
-                msg.role === "user"
-                  ? "bg-blue-500 text-white self-end ml-auto"
-                  : "bg-gray-100 text-gray-900 mr-auto"
-              }`}
-            >
-              {msg.text}
-            </div>
-          ))}
-          {loading && (
-            <div className="text-gray-500 text-sm animate-pulse">در حال تایپ...</div>
-          )}
-        </div>
-
-        {/* باکس ورودی */}
-        <div className="mt-3 flex">
-          <input
-            type="text"
-            className="flex-1 p-3 rounded-l-xl border border-gray-300 focus:outline-none"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="پیام خودت رو بنویس..."
-            onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-          />
-          <button
-            onClick={sendMessage}
-            className="bg-blue-600 text-white px-5 py-3 rounded-r-xl hover:bg-blue-700 transition"
+    <div className="flex flex-col h-screen bg-gradient-to-r from-indigo-200 via-purple-200 to-pink-200">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {messages.map((msg, i) => (
+          <div
+            key={i}
+            className={`p-3 rounded-2xl max-w-lg ${
+              msg.role === "user"
+                ? "bg-blue-500 text-white self-end ml-auto"
+                : "bg-gray-200 text-gray-900 self-start mr-auto"
+            }`}
           >
-            ارسال
-          </button>
-        </div>
+            {msg.text}
+          </div>
+        ))}
+      </div>
+
+      <div className="p-4 bg-white flex">
+        <input
+          className="flex-1 border rounded-xl p-2 mr-2"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="پیام خود را بنویسید..."
+        />
+        <button
+          className="bg-purple-500 text-white px-4 py-2 rounded-xl"
+          onClick={sendMessage}
+        >
+          ارسال
+        </button>
       </div>
     </div>
   );
