@@ -1,67 +1,81 @@
 import { useState } from "react";
 
 function App() {
-  const [messages, setMessages] = useState([
-    { role: "assistant", content: "سلام! من اینجام تا باهات گفتگو کنم. چه چیزی ذهن‌تو مشغول کرده؟" }
-  ]);
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  const sendMessage = async () => {
-    if (!input.trim()) return;
+  // 👇 اینجا لینک Web App که از Google Apps Script گرفتی رو بذار
+  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwquk1bH0Vk7ri5xvTDTMe5qSVVZUh4aGEOhnD31ttYUvRASghZPxiRVHniDfOe9b9LmQ/exec";
 
-    const newMessage = { role: "user", content: input };
-    const updatedMessages = [...messages, newMessage];
-    setMessages(updatedMessages);
+  const handleSend = async () => {
+    if (!input) return;
+
+    // پیام کاربر
+    const userMsg = { role: "user", text: input };
+    setMessages((prev) => [...prev, userMsg]);
     setInput("");
-    setLoading(true);
+
+    // ذخیره پیام کاربر در Google Sheets
+    fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({ role: "user", content: input }),
+      headers: { "Content-Type": "application/json" },
+    });
 
     try {
-      const res = await fetch("/api/chat", {
+      // تماس با API لوکال (OpenAI)
+      const res = await fetch("http://localhost:5173/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: updatedMessages }),
+        body: JSON.stringify({ message: input }),
       });
-
       const data = await res.json();
-      setMessages((prev) => [...prev, { role: "assistant", content: data.reply }]);
-    } catch (err) {
-      console.error("خطا:", err);
-    } finally {
-      setLoading(false);
+
+      // پیام AI
+      const aiMsg = { role: "assistant", text: data.reply };
+      setMessages((prev) => [...prev, aiMsg]);
+
+      // ذخیره پیام AI در Google Sheets
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ role: "assistant", content: data.reply }),
+        headers: { "Content-Type": "application/json" },
+      });
+    } catch (error) {
+      console.error("Error fetching AI response:", error);
     }
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-purple-500 via-pink-500 to-red-500 p-4">
-      <div className="bg-white/20 backdrop-blur-lg rounded-2xl shadow-lg w-full max-w-2xl p-6 flex flex-col h-[80vh]">
-        <h1 className="text-2xl font-bold text-white mb-4 text-center">🧠 چت درمانگر (MVP)</h1>
-        <div className="flex-1 overflow-y-auto space-y-4 mb-4">
-          {messages.map((msg, idx) => (
+    <div className="min-h-screen bg-gradient-to-br from-purple-500 to-blue-500 flex flex-col items-center justify-center p-6">
+      <div className="bg-white/20 backdrop-blur-lg border border-white/30 rounded-2xl shadow-lg w-full max-w-md p-6">
+        <h2 className="text-white text-2xl mb-4">ISTDP AI Therapist</h2>
+
+        {/* بخش نمایش پیام‌ها */}
+        <div className="h-64 overflow-y-auto mb-4 p-2 bg-white/10 rounded-lg space-y-2">
+          {messages.map((m, i) => (
             <div
-              key={idx}
-              className={`p-3 rounded-2xl max-w-[75%] ${
-                msg.role === "user"
-                  ? "bg-blue-500 text-white ml-auto"
-                  : "bg-gray-200 text-gray-900"
-              }`}
+              key={i}
+              className={m.role === "user" ? "text-right" : "text-left"}
             >
-              {msg.content}
+              <span className="inline-block px-3 py-2 rounded-xl bg-white/30 text-white">
+                {m.text}
+              </span>
             </div>
           ))}
-          {loading && <p className="text-white">در حال تایپ...</p>}
         </div>
-        <div className="flex">
+
+        {/* اینپوت و دکمه ارسال */}
+        <div className="flex gap-2">
           <input
-            type="text"
+            className="flex-1 p-2 rounded-lg text-white bg-white/10 placeholder-white/60"
+            placeholder="پیامت رو بنویس..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            className="flex-1 p-3 rounded-l-2xl outline-none"
-            placeholder="پیامت رو بنویس..."
           />
           <button
-            onClick={sendMessage}
-            className="bg-blue-600 text-white px-6 rounded-r-2xl"
+            className="px-4 bg-white/30 text-white rounded-lg"
+            onClick={handleSend}
           >
             ارسال
           </button>
