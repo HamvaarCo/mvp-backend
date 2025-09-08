@@ -1,78 +1,93 @@
-import { useState } from "react";
+import React, { useState } from "react";
+import { motion } from "framer-motion";
 
-function App() {
-  const [messages, setMessages] = useState([]);
+export default function App() {
+  const [messages, setMessages] = useState([
+    { sender: "bot", text: "سلام 👋 من هوش مصنوعی تراپیست هستم، چه کمکی می‌تونم بکنم؟" },
+  ]);
   const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  // آدرس Web App که از Google Apps Script گرفتی
-  const SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyfvd8oU5yCza_VQorjo1tFL7LewVKhWYwPP8TMfiuv2nJ1Z_sou_B2nthKwQYwD78_TQ/exec";
-
-  // ارسال پیام کاربر
   const sendMessage = async () => {
     if (!input.trim()) return;
-
-    const userMessage = { user: "user1", message: input, sender: "user" };
-    setMessages([...messages, userMessage]);
+    const newMessage = { sender: "user", text: input };
+    setMessages([...messages, newMessage]);
     setInput("");
+    setLoading(true);
 
-    // ذخیره پیام کاربر در شیت
-    await fetch(SHEETS_API_URL, {
-      method: "POST",
-      body: JSON.stringify(userMessage),
-      headers: { "Content-Type": "application/json" },
-    });
+    try {
+      // 👇 اینجا بعداً می‌تونی به API وصل کنی
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: input }),
+      });
 
-    // پاسخ نمونه از AI (اینجا بعداً میشه وصل کرد به ChatGPT)
-    const botMessage = { user: "bot", message: "این یک پاسخ نمونه است", sender: "bot" };
-    setMessages((prev) => [...prev, botMessage]);
+      const data = await res.json();
+      const botReply = data.reply || "مشکلی پیش اومد!";
 
-    // ذخیره پیام بات در شیت
-    await fetch(SHEETS_API_URL, {
-      method: "POST",
-      body: JSON.stringify(botMessage),
-      headers: { "Content-Type": "application/json" },
-    });
+      setMessages((prev) => [...prev, { sender: "bot", text: botReply }]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        { sender: "bot", text: "❌ خطا در اتصال به سرور" },
+      ]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="h-screen bg-gray-100 flex flex-col items-center justify-center p-4">
-      <h1 className="text-2xl font-bold mb-4">ISTDP Chat MVP</h1>
-
-      <div className="w-full max-w-md bg-white shadow-md rounded-lg p-4 flex flex-col">
-        <div className="flex-1 overflow-y-auto mb-4 space-y-2">
-          {messages.map((msg, index) => (
-            <div
-              key={index}
-              className={`p-2 rounded-lg max-w-[80%] ${
-                msg.sender === "user"
-                  ? "bg-blue-100 self-end text-right ml-auto"
-                  : "bg-gray-200 self-start text-left mr-auto"
-              }`}
-            >
-              {msg.message}
-            </div>
-          ))}
+    <div className="h-screen w-full bg-gradient-to-br from-indigo-900 via-purple-900 to-black flex items-center justify-center p-4">
+      <motion.div
+        initial={{ opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-2xl h-[90vh] flex flex-col backdrop-blur-2xl bg-white/10 rounded-2xl shadow-2xl border border-white/20 overflow-hidden"
+      >
+        {/* هدر */}
+        <div className="p-4 text-center text-white font-bold text-lg border-b border-white/20">
+          💬 AI Therapist
         </div>
 
-        <div className="flex">
+        {/* بخش پیام‌ها */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {messages.map((msg, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className={`max-w-[80%] px-4 py-2 rounded-2xl text-sm ${
+                msg.sender === "user"
+                  ? "bg-gradient-to-r from-blue-500 to-indigo-600 text-white ml-auto shadow-lg"
+                  : "bg-white/20 text-white backdrop-blur-lg border border-white/10"
+              }`}
+            >
+              {msg.text}
+            </motion.div>
+          ))}
+
+          {loading && (
+            <div className="text-white/70 text-sm animate-pulse">...</div>
+          )}
+        </div>
+
+        {/* ورودی */}
+        <div className="p-4 border-t border-white/20 flex space-x-2">
           <input
-            type="text"
+            className="flex-1 px-4 py-2 rounded-xl bg-white/20 text-white placeholder-white/50 backdrop-blur-lg border border-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            placeholder="پیام خود را بنویسید..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-            placeholder="پیام خود را بنویسید..."
-            className="flex-1 border rounded-l-lg p-2"
           />
           <button
             onClick={sendMessage}
-            className="bg-blue-500 text-white px-4 rounded-r-lg"
+            className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold shadow-lg hover:opacity-90 transition"
           >
             ارسال
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
-
-export default App;
