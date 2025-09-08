@@ -7,7 +7,7 @@ export default async function handler(req, res) {
     const { role, text } = req.body;
 
     // لینک Google Script Web App که ساختی و منتشر کردی
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby9fgioZBXk0CtA0qBNRgW00QBcfMXcsHsZEJt23Xi4g2U1e5pnlLiW-ItwJddPLolA/exec";
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx5_OeHrgKR--Bs-QC5b87f53zgquyqosYog2i0BM59XSFCPANAnDOY7tPZ_9-jIXky/exec";
 
     // ارسال داده به گوگل شیتز
     const response = await fetch(GOOGLE_SCRIPT_URL, {
