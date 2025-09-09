@@ -1,27 +1,36 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import axios from "axios"; // اضافه‌شده برای ارتباط با بک‌اند
 
 function App() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
 
-  const handleSend = async () => {
-    if (!input) return;
+  // گرفتن پیام‌ها از بک‌اند هنگام بارگذاری صفحه
+  useEffect(() => {
+    axios.get("http://localhost:3001/messages")
+      .then((res) => setMessages(res.data))
+      .catch((err) => console.error("خطا در گرفتن پیام‌ها:", err));
+  }, []);
 
-    const userMsg = { role: "user", text: input };
-    setMessages((prev) => [...prev, userMsg]);
+  const handleSend = async () => {
+    if (!input.trim()) return;
+
+    const userMsg = { sender: "user", text: input };
     setInput("");
 
     try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: input }),
-      });
-      const data = await res.json();
-      const aiMsg = { role: "assistant", text: data.reply };
-      setMessages((prev) => [...prev, aiMsg]);
+      // ارسال پیام کاربر به بک‌اند
+      await axios.post("http://localhost:3001/messages", userMsg);
+
+      // شبیه‌سازی پاسخ AI
+      const aiMsg = { sender: "ai", text: "پاسخ شبیه‌سازی‌شده از هوش مصنوعی 🤖" };
+      await axios.post("http://localhost:3001/messages", aiMsg);
+
+      // گرفتن پیام‌های جدید
+      const res = await axios.get("http://localhost:3001/messages");
+      setMessages(res.data);
     } catch (error) {
-      console.error("Error fetching AI response:", error);
+      console.error("خطا در ارسال پیام:", error);
     }
   };
 
@@ -29,20 +38,19 @@ function App() {
     <div className="min-h-screen bg-gradient-to-br from-purple-500 to-blue-500 flex flex-col items-center justify-center p-6">
       <div className="bg-white/20 backdrop-blur-lg border border-white/30 rounded-2xl shadow-lg w-full max-w-md p-6">
         
-        {/* 👇 این اسم رو می‌تونی راحت تغییر بدی */}
         <h2 className="text-white text-2xl mb-4 text-center">Hamvaar Terapist</h2>
         
         <div className="h-64 overflow-y-auto mb-4 p-2 bg-white/10 rounded-lg">
           {messages.map((m, i) => (
             <div
               key={i}
-              className={`${m.role === "user" ? "text-right" : "text-left"} mb-3`}
+              className={`${m.sender === "user" ? "text-right" : "text-left"} mb-3`}
             >
               <span
                 className={`inline-block px-3 py-2 rounded-xl ${
-                  m.role === "user"
-                    ? "bg-blue-500 text-white"     // پیام‌های کاربر
-                    : "bg-gray-200 text-gray-800"  // پیام‌های هوش مصنوعی
+                  m.sender === "user"
+                    ? "bg-blue-500 text-white"
+                    : "bg-gray-200 text-gray-800"
                 }`}
               >
                 {m.text}
