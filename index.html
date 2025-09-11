@@ -1,12 +1,20 @@
 <!DOCTYPE html>
 <html lang="fa">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ISTDP AI Therapist</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <title>Chat App</title>
+</head>
+<body>
+  <h1>پیام‌ها</h1>
+  <ul id="messages"></ul>
+
+  <h2>ارسال پیام جدید</h2>
+  <form id="msg-form">
+    <input id="sender" placeholder="نام شما" required />
+    <input id="text" placeholder="پیام شما" required />
+    <button type="submit">ارسال</button>
+  </form>
+
+  <script type="module" src="./app.js"></script>
+</body>
 </html>
